@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- The data credits on the page and in the README now link the CC BY 4.0 and NLOD 2.0 licences, use the NLOD attribution line and say that the bundled sample is an extract of the original files.
+
 ## 0.1.0
 
 - First version as a PERD workflow, ported from the ZC2026 Well-Log Lithology Classifier of Wisnu Anugrah Pratama.

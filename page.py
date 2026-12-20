@@ -208,8 +208,13 @@ with about_tab:
         "sandstone/shale, on marl, tuff and dolomite. It scores behind twelve of the thirteen finalists of the 2020 "
         "competition, whose hidden-test penalties ranged from -0.469 to -0.944. The confidence is not calibrated."
     )
-    pl.caption(
-        "Data from Bormann et al. (2020), FORCE 2020 well log and lithofacies dataset, DOI 10.5281/zenodo.4351156, under "
-        "CC BY 4.0, with well logs released by the Norwegian authorities under NLOD 2.0. Model and code by Wisnu Anugrah "
-        "Pratama under the MIT licence."
+    pl.markdown(
+        "Data from Bormann et al. (2020), *FORCE 2020 Well well log and lithofacies dataset for machine learning competition*, "
+        "[DOI 10.5281/zenodo.4351156](https://doi.org/10.5281/zenodo.4351156), under "
+        "[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/legalcode), provided as is without warranties. "
+        "Contains data under the Norwegian licence for Open Government data "
+        "([NLOD 2.0](https://data.norge.no/nlod/en/2.0)) distributed by the Norwegian government. "
+        "The bundled sample is an extract made for this workflow: five wells, with their depth, 13 log curves and "
+        "interpreted lithology only. Neither the dataset's authors nor the Norwegian government endorse this workflow. "
+        "Model and code by Wisnu Anugrah Pratama under the MIT licence."
     )
