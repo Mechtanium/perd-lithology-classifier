@@ -1,0 +1,15 @@
+# PERD's build and Store settings for this workflow.
+# Guide: https://perd.app/docs/workflows/publishing/#compute-class-perdtoml
+
+[compute]
+# small is 2 vCPU and 8 GiB. Measured on two cores, classify takes about 15 s on the bundled well of 11,683 depths and the process peaks at 210 MB.
+# The default training on the bundled wells takes about 46 s on two cores and peaks at 420 MB.
+# Rebuilding the bundled model from all 1.17 million FORCE 2020 training rows took 170 s on four cores and peaked at 1.4 GB, well inside small.
+class = "small"
+
+[workflow]
+summary = "Lithology prediction from wireline logs for twelve rock types with LightGBM, trained on the FORCE 2020 wells and scored by well against an always-shale benchmark."
+tags = ["lithology", "well-logs", "petrophysics", "classification", "lightgbm", "force-2020", "geology"]
+category = "Reservoir"
+license = "MIT"
+homepage = "https://github.com/Mechtanium/perd-lithology-classifier"

@@ -1,0 +1,9 @@
+# The workflow's own Python dependencies. The build installs perd-worker itself, so it is not listed here.
+lightgbm==4.7.0
+numpy==2.4.1
+pandas==3.1.1
+scikit-learn==1.9.1
+scipy==1.17.1
+# For the tests of the original REST API in tests/test_api.py, which skip without models/model.joblib.
+fastapi==0.162.0
+httpx==0.28.1
