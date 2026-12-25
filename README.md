@@ -31,7 +31,7 @@ The page runs `classify` and `train`, charts the lithology column, the confidenc
 
 ## Input data
 
-The workflow opens with the bundled hidden-test well 16/2-7, which the model never saw. Other wells need a CSV file with commas, semicolons or tabs as separators.
+The workflow opens with the bundled hidden-test well 16/2-7, which the model never saw. Other wells need a table with the columns below.
 
 | Column | Content |
 | --- | --- |
@@ -41,6 +41,10 @@ The workflow opens with the bundled hidden-test well 16/2-7, which the model nev
 | `FORCE_2020_LITHOFACIES_LITHOLOGY` | Interpreted lithology as a FORCE code or a name, optional for prediction and required for training |
 
 The features need at least 15 consecutive samples per well, and 61 or more work better. Logs at another spacing should be resampled to about 0.152 m first.
+
+## A file of your own
+
+On the page, choose **My file** and press **Log table**. The button offers the JSON files of PERD's file manager, and the operations read the chosen one themselves. A file is a list of records with the names of the columns above, such as `[{"WELL": "16/2-7", "DEPTH_MD": 704.1, "GR": 55.2, "RHOB": 2.31}, ...]`. `python tools/to_json.py logs.csv` turns a CSV file with commas, semicolons or tabs into one. In a call from Python, pass a connected file as `data`, or CSV text as `logs`.
 
 ## Accuracy
 

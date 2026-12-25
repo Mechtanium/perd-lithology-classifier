@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+- The page takes the user's data from PERD's file manager with **Log table**, as JSON lists of records, in place of a CSV upload. `tools/to_json.py` makes such a file from CSV.
+- `classify`, `predict_table` and `train` accept the file as the new optional parameter `data` and read it from the file manager. Earlier parameters and all answers are unchanged.
+- The workflow is built with perd-worker 0.10, so its worker and its page have read-only files, `/tmp` in memory and 50 MiB of scratch disk each.
+
 ## 0.1.1
 
 - The data credits on the page and in the README now link the CC BY 4.0 and NLOD 2.0 licences, use the NLOD attribution line and say that the bundled sample is an extract of the original files.

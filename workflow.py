@@ -11,7 +11,9 @@ import math
 import threading
 from typing import Any, AsyncIterator, Iterator
 
-from perd_worker import WorkflowStreamOutput, workflow
+from perd_worker import WorkflowData, WorkflowStreamOutput, workflow
+
+from user_files import table_of
 
 
 def _check(name: str, value: float, low: float, high: float) -> None:
@@ -81,7 +83,7 @@ def _classify_rows(logs: str, model_text: str) -> Iterator[tuple]:
 
 
 @workflow.output_stream
-async def classify(logs: str = "", model_text: str = "") -> WorkflowStreamOutput[str, str, float, int, float, int, float]:
+async def classify(logs: str = "", model_text: str = "", data: WorkflowData = None) -> WorkflowStreamOutput[str, str, float, int, float, int, float]:
     """Predict the lithology at all depths of a log table, and score it when an interpreted column is present.
 
     ``logs`` is CSV text with a ``DEPTH_MD`` column and the curves GR, RHOB, NPHI, DTC, RDEP, RMED, RSHA, PEF, CALI, BS, SP, DRHO and ROP, any of which may be missing. A ``WELL`` column separates wells, and a ``FORCE_2020_LITHOFACIES_LITHOLOGY`` column adds the interpreted lithology. Empty, it stands for the bundled hidden-test well 16/2-7, which the model never saw. ``model_text`` is a model from ``train``, and empty means the bundled model.
@@ -92,7 +94,10 @@ async def classify(logs: str = "", model_text: str = "") -> WorkflowStreamOutput
     - ``("score", model, penalty, rows, accuracy, 0, macro F1)`` for LightGBM and the always-shale benchmark
     - ``("class", lithology, predicted share %, predicted rows, interpreted share %, interpreted rows, recall)``
     - ``("depth", well, depth in m, predicted class, confidence, interpreted class or -1, gamma ray)``
+
+    ``data`` is a file with the same columns from PERD's file manager and takes the place of ``logs``.
     """
+    logs = await asyncio.to_thread(table_of, logs, data)
     if not isinstance(logs, str) or not isinstance(model_text, str):
         raise ValueError("logs and model_text must be text.")
     async for row in _from_thread(_classify_rows(logs, model_text)):
@@ -100,11 +105,14 @@ async def classify(logs: str = "", model_text: str = "") -> WorkflowStreamOutput
 
 
 @workflow.unary
-async def predict_table(logs: str = "", include_probabilities: bool = False, model_text: str = "") -> str:
+async def predict_table(logs: str = "", include_probabilities: bool = False, model_text: str = "", data: WorkflowData = None) -> str:
     """Predict the lithology of a log table and return CSV text with one row per depth.
 
     The columns are WELL, DEPTH_MD, LITHOLOGY, CLASS_INDEX, FORCE_CODE and CONFIDENCE, followed by one probability per lithology with ``include_probabilities``. ``logs`` and ``model_text`` work as in ``classify``.
+
+    ``data`` is a file with the same columns from PERD's file manager and takes the place of ``logs``.
     """
+    logs = await asyncio.to_thread(table_of, logs, data)
 
     def work() -> str:
         import lithology_classifier as lc
@@ -172,6 +180,7 @@ async def train(
     stride: int = 5,
     holdout_share: float = 0.25,
     seed: int = 42,
+    data: WorkflowData = None,
 ) -> WorkflowStreamOutput[str, int, float, float, str]:
     """Train a LightGBM lithology model with validation by well and score it on wells it never saw.
 
@@ -185,7 +194,10 @@ async def train(
     - ``("split", training rows, 0, 0, wells as JSON)``
     - ``("score", test rows, penalty, accuracy, model)`` for ``"LightGBM"`` and the ``"Majority class"`` benchmark
     - ``("model", trees, macro F1, benchmark macro F1, model text)``, the model for ``classify``
+
+    ``data`` is a file with the same columns from PERD's file manager and takes the place of ``logs``.
     """
+    logs = await asyncio.to_thread(table_of, logs, data)
     _check("n_estimators", n_estimators, 1, 3000)
     _check("learning_rate", learning_rate, 0.001, 1.0)
     _check("num_leaves", num_leaves, 2, 1024)

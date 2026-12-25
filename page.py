@@ -1,6 +1,6 @@
 """The page of the lithology classifier, with the log data and the model on the left.
 
-The Classify tab runs ``classify`` and compares the LightGBM model with an always-shale benchmark. The Train tab runs ``train`` on bundled or uploaded wells, and its model can then classify logs in the first tab.
+The Classify tab runs ``classify`` and compares the LightGBM model with an always-shale benchmark. The Train tab runs ``train`` on bundled wells or on those of a file, and its model can then classify logs in the first tab.
 """
 
 import csv
@@ -15,7 +15,7 @@ CLASS_NAMES = [
     "Chalk", "Halite", "Anhydrite", "Tuff", "Coal", "Basement",
 ]
 BUNDLED_SOURCE = "Blind well 16/2-7"
-UPLOAD_SOURCE = "Upload CSV"
+OWN_SOURCE = "My file"
 CURVES = "GR, RHOB, NPHI, DTC, RDEP, RMED, RSHA, PEF, CALI, BS, SP, DRHO, ROP"
 
 
@@ -47,23 +47,24 @@ def predictions_csv(run: pl.Run) -> bytes:
 
 
 # --------------------------------------------------------------------- sidebar
-logs = ""
+logs = None
 with pl.sidebar:
     pl.header("Log data")
-    source = pl.radio("Source", [BUNDLED_SOURCE, UPLOAD_SOURCE], key="source")
-    if source == UPLOAD_SOURCE:
-        uploaded = pl.file_uploader(
+    source = pl.radio("Source", [BUNDLED_SOURCE, OWN_SOURCE], key="source")
+    if source == OWN_SOURCE:
+        logs = pl.get_data(
             "Log table",
-            type=["csv", "txt"],
-            key="upload",
-            help=f"Columns WELL, DEPTH_MD and any of {CURVES}. A FORCE_2020_LITHOFACIES_LITHOLOGY column adds the interpreted lithology.",
+            type="json",
+            key="logs",
+            help=f"A list of records, one per depth, with the fields WELL, DEPTH_MD and any of {CURVES}. The field FORCE_2020_LITHOFACIES_LITHOLOGY adds the interpreted lithology. tools/to_json.py in the workflow's repository makes one from a CSV file.",
         )
-        if uploaded is not None:
-            logs = uploaded.read().decode("utf-8", errors="replace")
     else:
         pl.caption("Hidden-test well 16/2-7 of the FORCE 2020 data, 11,683 depths from 704 m to 2,480 m. The bundled model never saw this well.")
     pl.header("Model")
     model_choice = pl.radio("Model", ["Bundled model", "Model from the Train tab"], key="model_choice")
+
+# The file, for the operations that read it.
+own = {} if logs is None else {"data": logs}
 
 # ------------------------------------------------------------------------ page
 pl.title("Lithology classifier")
@@ -78,7 +79,7 @@ classify_tab, train_tab, about_tab = pl.tabs(["Classify", "Train", "Accuracy"], 
 with train_tab:
     pl.markdown(
         "Training of a new LightGBM model with the tuned settings of the original notebook. With the bundled data, four "
-        "training wells train the model and the blind well 16/2-7 tests it. With an uploaded table, a share of its wells "
+        "training wells train the model and the blind well 16/2-7 tests it. With a file of your own, a share of its wells "
         "is held out for the test, so no well is in both parts."
     )
     a, b, c = pl.columns(3)
@@ -89,12 +90,12 @@ with train_tab:
     min_child_samples = d.number_input("Minimum rows per leaf", 1, 100000, 200, 10, key="min_child_samples")
     stride = e.number_input("Keep every n-th depth", 1, 1000, 5, 1, key="stride", help="Neighbouring samples are almost identical, so the original thinned them after computing the features.")
     seed = f.number_input("Random seed", 0, 2**31 - 1, 42, 1, key="seed")
-    holdout_share = pl.slider("Share of uploaded wells held out", 0.05, 0.9, 0.25, 0.05, key="holdout_share")
+    holdout_share = pl.slider("Share of your wells held out", 0.05, 0.9, 0.25, 0.05, key="holdout_share")
     trained = pl.button(
         "Train",
         callable=train,
         kwargs={
-            "logs": logs if source == UPLOAD_SOURCE else "",
+            **own,
             "n_estimators": n_estimators,
             "learning_rate": learning_rate,
             "num_leaves": num_leaves,
@@ -105,7 +106,7 @@ with train_tab:
         },
         key="train",
         deadline_s=3600,
-        disabled=source == UPLOAD_SOURCE and not logs,
+        disabled=source == OWN_SOURCE and logs is None,
     )
     run_line(trained, "About 45 s on the bundled wells. A table of 100,000 labelled depths takes two to three minutes.")
     pl.progress(trained, total=n_estimators, field=1, where=(0, "progress"))
@@ -140,11 +141,11 @@ with classify_tab:
     run = pl.button(
         "Classify",
         callable=classify,
-        kwargs={"logs": logs if source == UPLOAD_SOURCE else "", "model_text": trained_model if use_trained else ""},
+        kwargs={**own, "model_text": trained_model if use_trained else ""},
         key="classify",
-        disabled=(source == UPLOAD_SOURCE and not logs) or (use_trained and not trained_model),
+        disabled=(source == OWN_SOURCE and logs is None) or (use_trained and not trained_model),
     )
-    run_line(run, "About 15 s for the bundled well, and about 1 s more per 10,000 depths of an uploaded table.")
+    run_line(run, "About 15 s for the bundled well, and about 1 s more per 10,000 depths of a file.")
     columns = pl.columns(4)
     columns[0].metric("LightGBM penalty", run, field=2, fmt=".3f", where=[(0, "score"), (1, "LightGBM")])
     columns[1].metric("Always-shale penalty", run, field=2, fmt=".3f", where=[(0, "score"), (1, "Always Shale")])
